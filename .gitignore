@@ -1,0 +1,38 @@
+venv/
+.env
+__pycache__/
+*.pyc
+.DS_Store
+.pytest_cache/
+.streamlit/secrets.toml
+data/chroma_db/
+data/transcripts/
+logs/
+*.log
+# Environment and credentials
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backup files
+*.bak
+*.backup
+*.sql
+*.sql.gz
+
+# Python environments
+.venv/
+.envrc
+
+# Test and coverage files
+.coverage
+htmlcov/
+.coverage.*
+
+# IDE files
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
