@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+venv/
+.venv/
+**/__pycache__/
+**/*.pyc
+**/.DS_Store
+**/.env
+**/secrets.toml
+.pytest_cache/
+data/
+logs/
+tests/
+*.log
+*.sql
