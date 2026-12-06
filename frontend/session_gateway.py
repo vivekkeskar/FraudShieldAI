@@ -1,3 +1,4 @@
+from backend.services.login_limiter import login_guard
 import os
 import secrets
 
@@ -418,9 +419,24 @@ async def login(request: Request):
 
     from starlette.concurrency import run_in_threadpool
 
-    user = await run_in_threadpool(
-        authenticate_user, email, password
-    )
+    def guarded_authenticate():
+        with login_guard(email):
+            return authenticate_user(email, password)
+
+    try:
+        user = await run_in_threadpool(guarded_authenticate)
+
+    except HTTPException as error:
+        if error.status_code != 429:
+            raise
+
+        response = render_login(
+            "Too many login attempts. Please try again later.",
+            status_code=429
+        )
+
+        response.headers.update(error.headers or {})
+        return response
 
     if user is None:
         return render_login(

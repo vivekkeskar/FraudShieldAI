@@ -1,3 +1,4 @@
+from backend.services.login_limiter import login_guard
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field, ConfigDict
@@ -58,10 +59,11 @@ def require_admin(user=Depends(get_current_user)):
 
 @router.post("/login")
 def login(request: LoginRequest):
-    user = authenticate_user(
-        request.email,
-        request.password
-    )
+    with login_guard(request.email):
+        user = authenticate_user(
+            request.email,
+            request.password
+        )
 
     if user is None:
         raise unauthorized()
