@@ -53,6 +53,41 @@ python -m streamlit run frontend/app.py \
 
 PIDS+=("$!")
 
+echo "Waiting for frontend services to become ready..."
+
+python - <<'READINESS'
+import time
+import urllib.request
+
+services = {
+    "Session Gateway": "http://127.0.0.1:8001/session/login",
+    "Streamlit": "http://127.0.0.1:8501/_stcore/health",
+}
+
+deadline = time.monotonic() + 180
+pending = dict(services)
+
+while pending and time.monotonic() < deadline:
+    for name, url in list(pending.items()):
+        try:
+            with urllib.request.urlopen(url, timeout=3) as response:
+                if response.status == 200:
+                    print(f"{name}: READY", flush=True)
+                    pending.pop(name)
+        except Exception:
+            pass
+
+    if pending:
+        time.sleep(2)
+
+if pending:
+    raise SystemExit(
+        "Startup readiness timeout: " + ", ".join(pending)
+    )
+
+print("All frontend services are ready.", flush=True)
+READINESS
+
 echo "Starting Caddy Reverse Proxy..."
 
 caddy run \
