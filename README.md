@@ -935,7 +935,7 @@ deployed demonstration database.
 | Local login and logout | Verified |
 | Local login rate limiting | Verified |
 | Cloud unauthorized access rejection | Verified |
-| Cloud login rate limiting | Pending direct verification |
+| Cloud login rate limiting | Verified on backend and frontend |
 | Optimized voice prompt regression | Pending |
 
 ## Performance Optimization
