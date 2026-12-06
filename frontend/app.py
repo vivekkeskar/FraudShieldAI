@@ -554,6 +554,10 @@ if "user" not in st.session_state:
 
 
 
+def request_signout():
+    st.session_state["_signout_requested"] = True
+
+
 def logout():
     token = st.session_state.get("token")
 
@@ -3169,9 +3173,18 @@ def user_management():
 
 @st.fragment(run_every="10s")
 def validate_active_session():
+    from time import monotonic
+
     token = st.session_state.get("token")
 
     if not token:
+        return
+
+    last_verified = st.session_state.get(
+        "_last_auth_verified", 0
+    )
+
+    if monotonic() - last_verified < 5:
         return
 
     try:
@@ -3180,29 +3193,44 @@ def validate_active_session():
             headers={
                 "Authorization": f"Bearer {token}"
             },
-            timeout=5
+            timeout=15
         )
 
-        if response.status_code != 200:
+        if response.status_code in (401, 403):
             st.session_state.clear()
             st.session_state["token"] = None
             st.session_state["user"] = None
             st.session_state["signed_out"] = True
             st.rerun(scope="app")
 
+        elif response.status_code == 200:
+            st.session_state["_last_auth_verified"] = monotonic()
+
+        else:
+            st.rerun(scope="app")
+
     except requests.RequestException:
-        st.session_state.clear()
-        st.session_state["signed_out"] = True
         st.rerun(scope="app")
 
 
 def dashboard():
-    user = api_request("/api/auth/me")
+    if st.session_state.pop("_signout_requested", False):
+        logout()
+
+    user = st.session_state.pop(
+        "_initial_verified_user", None
+    )
+
+    if user is None:
+        user = api_request("/api/auth/me")
 
     if user is None:
         st.stop()
 
+    from time import monotonic
+
     st.session_state.user = user
+    st.session_state["_last_auth_verified"] = monotonic()
 
     validate_active_session()
 
@@ -3273,21 +3301,29 @@ def dashboard():
         if selected not in page_names:
             selected = "Overview"
 
+        def navigate_to(page):
+            st.query_params["page"] = page
+
         for page in page_names:
-            if st.button(
+            st.button(
                 page,
                 icon=nav_icons[page],
                 key=f"fs_nav_{page}",
                 type="primary" if selected == page else "secondary",
-                use_container_width=True
-            ):
-                st.query_params["page"] = page
-                st.rerun()
+                use_container_width=True,
+                on_click=navigate_to,
+                args=(page,)
+            )
 
         st.divider()
 
-        if st.button("Sign Out", icon=":material/logout:", key="fs_signout", use_container_width=True):
-            logout()
+        st.button(
+            "Sign Out",
+            icon=":material/logout:",
+            key="fs_signout",
+            width="stretch",
+            on_click=request_signout
+        )
 
     if st.query_params.get("page") != selected:
         st.query_params["page"] = selected
@@ -3323,6 +3359,9 @@ if (
             if response.status_code == 200:
                 st.session_state.token = browser_token
                 st.session_state.user = response.json()
+                st.session_state["_initial_verified_user"] = (
+                    st.session_state.user
+                )
 
         except requests.RequestException:
             st.error("Authentication service unavailable.")

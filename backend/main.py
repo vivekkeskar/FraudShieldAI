@@ -272,42 +272,27 @@ def get_escalations():
 )
 def dashboard_stats():
 
-    complaints = fetch_records(
+    totals = fetch_records(
         """
-        SELECT COUNT(*) AS total
-        FROM fraud_complaints
-        """
-    )
+        SELECT
+            (SELECT COUNT(*) FROM fraud_complaints)
+                AS total_complaints,
 
-    calls = fetch_records(
-        """
-        SELECT COUNT(*) AS total
-        FROM call_records
-        """
-    )
+            (SELECT COUNT(*) FROM call_records)
+                AS total_call_records,
 
-    escalations = fetch_records(
-        """
-        SELECT COUNT(*) AS total
-        FROM escalation_requests
-        """
-    )
+            (SELECT COUNT(*) FROM escalation_requests)
+                AS total_escalations,
 
-    pending = fetch_records(
-        """
-        SELECT COUNT(*) AS total
-        FROM escalation_requests
-        WHERE status = 'Pending'
-        """
-    )
+            (SELECT COUNT(*) FROM escalation_requests
+             WHERE status = 'Pending')
+                AS pending_escalations,
 
-    high_risk = fetch_records(
+            (SELECT COUNT(*) FROM fraud_complaints
+             WHERE risk_level IN ('High', 'Critical'))
+                AS high_risk_complaints
         """
-        SELECT COUNT(*) AS total
-        FROM fraud_complaints
-        WHERE risk_level IN ('High', 'Critical')
-        """
-    )
+    )[0]
 
     fraud_categories = fetch_records(
         """
@@ -328,11 +313,11 @@ def dashboard_stats():
     )
 
     return {
-        "total_complaints": complaints[0]["total"],
-        "total_call_records": calls[0]["total"],
-        "total_escalations": escalations[0]["total"],
-        "pending_escalations": pending[0]["total"],
-        "high_risk_complaints": high_risk[0]["total"],
+        "total_complaints": totals["total_complaints"],
+        "total_call_records": totals["total_call_records"],
+        "total_escalations": totals["total_escalations"],
+        "pending_escalations": totals["pending_escalations"],
+        "high_risk_complaints": totals["high_risk_complaints"],
         "fraud_categories": fraud_categories,
         "risk_distribution": risk_distribution,
         "is_simulated": True

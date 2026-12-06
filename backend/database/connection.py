@@ -1,9 +1,13 @@
 import os
+from threading import Lock
+from time import monotonic, sleep
 from pathlib import Path
 
 import certifi
 import mysql.connector
 from mysql.connector import Error
+from mysql.connector.errors import PoolError
+from mysql.connector.pooling import MySQLConnectionPool
 from dotenv import load_dotenv
 
 
@@ -41,18 +45,39 @@ DB_CONFIG["ssl_verify_identity"] = (
 )
 
 
+_connection_pool = None
+_pool_lock = Lock()
+
+
 def get_db_connection():
+    global _connection_pool
 
     try:
+        if _connection_pool is None:
+            with _pool_lock:
+                if _connection_pool is None:
+                    _connection_pool = MySQLConnectionPool(
+                        pool_name="fraudshield_pool",
+                        pool_size=3,
+                        pool_reset_session=True,
+                        **DB_CONFIG
+                    )
 
-        connection = mysql.connector.connect(
-            **DB_CONFIG
-        )
+        deadline = monotonic() + 5.0
 
-        return connection
+        while True:
+            try:
+                return _connection_pool.get_connection()
+
+            except PoolError:
+                remaining = deadline - monotonic()
+
+                if remaining <= 0:
+                    raise
+
+                sleep(min(0.05, remaining))
 
     except Error as error:
-
         raise RuntimeError(
             f"MySQL connection failed: {error}"
         ) from error
