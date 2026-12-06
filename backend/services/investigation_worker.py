@@ -226,24 +226,28 @@ def process_next_job(call_id=None):
         heartbeat.stop()
 
 
-def run_worker():
+def run_worker(shutdown_event=None):
 
     initialize_job_table()
 
-    shutdown_event = Event()
+    standalone = shutdown_event is None
+
+    if standalone:
+        shutdown_event = Event()
 
     def request_shutdown(signum, frame):
         shutdown_event.set()
 
-    previous_sigint = signal.signal(
-        signal.SIGINT,
-        request_shutdown
-    )
+    if standalone:
+        previous_sigint = signal.signal(
+            signal.SIGINT,
+            request_shutdown
+        )
 
-    previous_sigterm = signal.signal(
-        signal.SIGTERM,
-        request_shutdown
-    )
+        previous_sigterm = signal.signal(
+            signal.SIGTERM,
+            request_shutdown
+        )
 
     print("FraudShield Investigation Worker started.")
     print("Waiting for investigation jobs...")
@@ -290,15 +294,16 @@ def run_worker():
 
     finally:
 
-        signal.signal(
-            signal.SIGINT,
-            previous_sigint
-        )
+        if standalone:
+            signal.signal(
+                signal.SIGINT,
+                previous_sigint
+            )
 
-        signal.signal(
-            signal.SIGTERM,
-            previous_sigterm
-        )
+            signal.signal(
+                signal.SIGTERM,
+                previous_sigterm
+            )
 
         print(
             "\\nFraudShield Investigation Worker stopped safely."

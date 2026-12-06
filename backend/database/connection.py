@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+import certifi
 import mysql.connector
 from mysql.connector import Error
 from dotenv import load_dotenv
@@ -18,7 +19,7 @@ DB_CONFIG = {
     "password": os.getenv("DB_PASSWORD", ""),
     "database": os.getenv("DB_NAME", "fraudshield_db"),
     "charset": "utf8mb4",
-    "connection_timeout": 10
+    "connection_timeout": int(os.getenv("DB_CONNECTION_TIMEOUT", "10"))
 }
 
 
@@ -27,6 +28,9 @@ ssl_ca = os.getenv("DB_SSL_CA", "").strip()
 
 if ssl_ca:
     DB_CONFIG["ssl_ca"] = ssl_ca
+elif os.getenv("DB_SSL_VERIFY_CERT", "false").lower() == "true":
+    DB_CONFIG["ssl_ca"] = certifi.where()
+
 
 DB_CONFIG["ssl_verify_cert"] = (
     os.getenv("DB_SSL_VERIFY_CERT", "false").lower() == "true"

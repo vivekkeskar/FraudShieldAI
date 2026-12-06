@@ -1,3 +1,7 @@
+import os
+
+from backend.services.worker_lifecycle import lifespan
+
 from backend.api.dashboard_security import verify_dashboard_access
 
 from backend.api.auth import router as auth_router
@@ -43,6 +47,7 @@ API_VERSION = "1.0.0"
 
 
 app = FastAPI(
+    lifespan=lifespan,
     title="FraudShield Voice AI",
     description=(
         "Intelligent multi-agent system for simulated "
@@ -111,6 +116,25 @@ def root():
     tags=["General"]
 )
 def health_check():
+
+    worker_enabled = (
+        os.getenv(
+            "ENABLE_BACKGROUND_WORKER", "false"
+        ).lower() == "true"
+    )
+
+    if worker_enabled:
+        worker = getattr(
+            app.state,
+            "investigation_worker",
+            None
+        )
+
+        if worker is None or not worker.is_alive():
+            raise HTTPException(
+                status_code=503,
+                detail="Investigation worker unavailable."
+            )
 
     fetch_records("SELECT 1 AS healthy")
 
