@@ -546,6 +546,186 @@ st.html("""
 </style>
 """)
 
+
+st.html("""
+<style>
+.fs-heading {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:24px;
+}
+.fs-heading h1 {
+    font-size:30px;
+    font-weight:800;
+    margin:5px 0;
+    padding:0;
+    letter-spacing:-1.2px;
+}
+.fs-breadcrumb {
+    font-size:11px;
+    color:#64748B;
+    letter-spacing:1.4px;
+    font-weight:600;
+}
+.fs-date {
+    background:white;
+    border:1px solid #E2E8F0;
+    padding:10px 16px;
+    border-radius:9px;
+    font-size:12px;
+    color:#475569;
+}
+.fs-stat {
+    background:white;
+    border:1px solid #E1E8F0;
+    border-radius:15px;
+    padding:20px;
+    min-height:150px;
+    box-shadow:0 3px 12px #10243E06;
+    transition:transform .2s,box-shadow .2s;
+}
+.fs-stat:hover {
+    transform:translateY(-3px);
+    box-shadow:0 8px 22px #10243E12;
+}
+.fs-stat-top {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+}
+.fs-stat-label {
+    font-size:12px;
+    font-weight:600;
+    color:#64748B;
+}
+.fs-stat-value {
+    font-size:38px;
+    font-weight:800;
+    color:#10243E;
+    letter-spacing:-1.5px;
+    margin:12px 0 4px;
+}
+.fs-stat-note {
+    font-size:11px;
+    color:#64748B;
+}
+.fs-command {
+    background:linear-gradient(120deg,#0B203C,#163F69);
+    border:1px solid #31587E;
+    border-radius:17px;
+    padding:26px;
+    margin:8px 0 18px;
+    box-shadow:0 8px 24px #10243E12;
+    color:white;
+}
+.fs-command-title {
+    font-size:21px;
+    font-weight:700;
+    letter-spacing:-.5px;
+}
+.fs-command-sub {
+    font-size:12px;
+    color:#B8D0E8;
+    margin-top:5px;
+}
+.fs-command-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(100px,1fr));
+    gap:12px;
+    margin:22px 0;
+}
+.fs-command-cell {
+    background:#FFFFFF09;
+    border:1px solid #FFFFFF18;
+    border-radius:11px;
+    padding:17px;
+}
+.fs-command-number {
+    font-size:29px;
+    font-weight:700;
+    margin-top:8px;
+}
+.fs-command-label {
+    font-size:12px;
+    color:#B8D0E8;
+}
+.fs-track {
+    height:8px;
+    background:#FFFFFF18;
+    border-radius:10px;
+    overflow:hidden;
+    margin-top:10px;
+}
+.fs-fill {
+    height:100%;
+    background:linear-gradient(90deg,#60A5FA,#6EE7B7);
+    border-radius:10px;
+}
+.fs-queue {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:15px;
+    border:1px solid #E2E8F0;
+    background:#FFFFFF;
+    border-radius:11px;
+    margin-bottom:9px;
+}
+.fs-queue-name {
+    font-size:14px;
+    font-weight:650;
+    color:#10243E;
+}
+.fs-queue-meta {
+    font-size:11px;
+    color:#64748B;
+    margin-top:5px;
+}
+.fs-risk {
+    padding:6px 10px;
+    border-radius:6px;
+    font-size:11px;
+    font-weight:650;
+    white-space:nowrap;
+}
+.fs-section-title {
+    font-size:18px;
+    font-weight:700;
+    color:#10243E;
+    letter-spacing:-.4px;
+}
+.fs-category-track {
+    background:#EAF0F7;
+    height:9px;
+    border-radius:8px;
+    overflow:hidden;
+    margin:8px 0 16px;
+}
+div[data-testid="stVerticalBlockBorderWrapper"],
+div[data-testid="stVerticalBlockBorderWrapper"] > div {
+    border-radius:15px;
+    background:#FFFFFF;
+}
+
+/* Prevent harsh screen dimming and flicker during sidebar reruns */
+[data-testid="stAppViewContainer"] [data-stale="true"],
+[data-testid="stElementContainer"][data-stale="true"],
+[data-testid="stSidebar"] [data-stale="true"] {
+    opacity: 1 !important;
+    transition: none !important;
+}
+
+[data-testid="stMainBlockContainer"] {
+    transition: none !important;
+}
+</style>
+""")
+
 if "token" not in st.session_state:
     st.session_state.token = None
 
@@ -602,6 +782,8 @@ def api_request(endpoint, method="GET", payload=None):
             timeout=120
         )
 
+        st.session_state["_last_api_status"] = response.status_code
+
         if response.status_code == 401:
             logout()
 
@@ -617,6 +799,7 @@ def api_request(endpoint, method="GET", payload=None):
         return response.json()
 
     except requests.RequestException:
+        st.session_state["_last_api_status"] = None
         st.error("Unable to connect to the backend.")
         return None
 
@@ -694,185 +877,6 @@ def overview():
     from html import escape
     from datetime import datetime
 
-    st.html("""
-    <style>
-    .fs-heading {
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        flex-wrap:wrap;
-        gap:12px;
-        margin-bottom:24px;
-    }
-    .fs-heading h1 {
-        font-size:30px;
-        font-weight:800;
-        margin:5px 0;
-        padding:0;
-        letter-spacing:-1.2px;
-    }
-    .fs-breadcrumb {
-        font-size:11px;
-        color:#64748B;
-        letter-spacing:1.4px;
-        font-weight:600;
-    }
-    .fs-date {
-        background:white;
-        border:1px solid #E2E8F0;
-        padding:10px 16px;
-        border-radius:9px;
-        font-size:12px;
-        color:#475569;
-    }
-    .fs-stat {
-        background:white;
-        border:1px solid #E1E8F0;
-        border-radius:15px;
-        padding:20px;
-        min-height:150px;
-        box-shadow:0 3px 12px #10243E06;
-        transition:transform .2s,box-shadow .2s;
-    }
-    .fs-stat:hover {
-        transform:translateY(-3px);
-        box-shadow:0 8px 22px #10243E12;
-    }
-    .fs-stat-top {
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:8px;
-    }
-    .fs-stat-label {
-        font-size:12px;
-        font-weight:600;
-        color:#64748B;
-    }
-    .fs-stat-value {
-        font-size:38px;
-        font-weight:800;
-        color:#10243E;
-        letter-spacing:-1.5px;
-        margin:12px 0 4px;
-    }
-    .fs-stat-note {
-        font-size:11px;
-        color:#64748B;
-    }
-    .fs-command {
-        background:linear-gradient(120deg,#0B203C,#163F69);
-        border:1px solid #31587E;
-        border-radius:17px;
-        padding:26px;
-        margin:8px 0 18px;
-        box-shadow:0 8px 24px #10243E12;
-        color:white;
-    }
-    .fs-command-title {
-        font-size:21px;
-        font-weight:700;
-        letter-spacing:-.5px;
-    }
-    .fs-command-sub {
-        font-size:12px;
-        color:#B8D0E8;
-        margin-top:5px;
-    }
-    .fs-command-grid {
-        display:grid;
-        grid-template-columns:repeat(auto-fit,minmax(100px,1fr));
-        gap:12px;
-        margin:22px 0;
-    }
-    .fs-command-cell {
-        background:#FFFFFF09;
-        border:1px solid #FFFFFF18;
-        border-radius:11px;
-        padding:17px;
-    }
-    .fs-command-number {
-        font-size:29px;
-        font-weight:700;
-        margin-top:8px;
-    }
-    .fs-command-label {
-        font-size:12px;
-        color:#B8D0E8;
-    }
-    .fs-track {
-        height:8px;
-        background:#FFFFFF18;
-        border-radius:10px;
-        overflow:hidden;
-        margin-top:10px;
-    }
-    .fs-fill {
-        height:100%;
-        background:linear-gradient(90deg,#60A5FA,#6EE7B7);
-        border-radius:10px;
-    }
-    .fs-queue {
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:12px;
-        padding:15px;
-        border:1px solid #E2E8F0;
-        background:#FFFFFF;
-        border-radius:11px;
-        margin-bottom:9px;
-    }
-    .fs-queue-name {
-        font-size:14px;
-        font-weight:650;
-        color:#10243E;
-    }
-    .fs-queue-meta {
-        font-size:11px;
-        color:#64748B;
-        margin-top:5px;
-    }
-    .fs-risk {
-        padding:6px 10px;
-        border-radius:6px;
-        font-size:11px;
-        font-weight:650;
-        white-space:nowrap;
-    }
-    .fs-section-title {
-        font-size:18px;
-        font-weight:700;
-        color:#10243E;
-        letter-spacing:-.4px;
-    }
-    .fs-category-track {
-        background:#EAF0F7;
-        height:9px;
-        border-radius:8px;
-        overflow:hidden;
-        margin:8px 0 16px;
-    }
-    div[data-testid="stVerticalBlockBorderWrapper"],
-    div[data-testid="stVerticalBlockBorderWrapper"] > div {
-        border-radius:15px;
-        background:#FFFFFF;
-    }
-    </style>
-    """)
-
-    stats = api_request("/api/dashboard/stats")
-    calls_data = api_request("/api/calls")
-    investigation_data = api_request("/api/investigations")
-    escalation_data = api_request("/api/escalations")
-
-    if stats is None:
-        return
-
-    calls = (calls_data or {}).get("calls", [])
-    records = (investigation_data or {}).get("investigations", [])
-    escalations = (escalation_data or {}).get("escalations", [])
-
     today = datetime.now().strftime("%d %b %Y")
 
     st.html(f"""
@@ -887,6 +891,22 @@ def overview():
         <div class="fs-date">{today}</div>
     </div>
     """)
+
+    with st.spinner("Loading dashboard overview..."):
+        stats = api_request("/api/dashboard/stats")
+
+        if stats is None:
+            if st.session_state.get("_last_api_status") == 404:
+                st.warning("Dashboard summary is currently unavailable.")
+            return
+
+        calls_data = api_request("/api/calls")
+        investigation_data = api_request("/api/investigations")
+        escalation_data = api_request("/api/escalations")
+
+    calls = (calls_data or {}).get("calls", [])
+    records = (investigation_data or {}).get("investigations", [])
+    escalations = (escalation_data or {}).get("escalations", [])
 
     icons = {
         "phone": '<path d="M22 16.9v3a2 2 0 0 1-2.2 2A19 19 0 0 1 2 4.2 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.7l.7 3.3-2 2a16 16 0 0 0 7.3 7.3l2-2 3.3.7a2 2 0 0 1 1.7 1.9z"/>',
@@ -1386,9 +1406,12 @@ def voice_calls():
     </div>
     """)
 
-    data = api_request("/api/calls")
+    with st.spinner("Loading voice calls..."):
+        data = api_request("/api/calls")
 
     if data is None:
+        if st.session_state.get("_last_api_status") == 404:
+            st.warning("Voice call records are currently unavailable.")
         return
 
     records = data.get("calls", [])
@@ -1584,9 +1607,10 @@ def voice_calls():
     if not call_id:
         return
 
-    details = api_request(
-        f"/api/calls/{quote(call_id, safe='')}"
-    )
+    with st.spinner("Loading conversation details..."):
+        details = api_request(
+            f"/api/calls/{quote(call_id, safe='')}"
+        )
 
     if details is None:
         return
@@ -1720,9 +1744,12 @@ def investigations():
     </div>
     """)
 
-    data = api_request("/api/investigations")
+    with st.spinner("Loading investigations..."):
+        data = api_request("/api/investigations")
 
     if data is None:
+        if st.session_state.get("_last_api_status") == 404:
+            st.warning("Investigation records are currently unavailable.")
         return
 
     records = data.get("investigations", [])
@@ -1905,9 +1932,10 @@ def investigations():
     if not call_id:
         return
 
-    details = api_request(
-        f"/api/investigations/{quote(call_id, safe='')}"
-    )
+    with st.spinner("Loading investigation report..."):
+        details = api_request(
+            f"/api/investigations/{quote(call_id, safe='')}"
+        )
 
     if details is None:
         return
@@ -2134,9 +2162,12 @@ def complaints():
     if notice:
         st.success(notice)
 
-    data = api_request("/api/complaints")
+    with st.spinner("Loading complaints..."):
+        data = api_request("/api/complaints")
 
     if data is None:
+        if st.session_state.get("_last_api_status") == 404:
+            st.warning("Complaint records are currently unavailable.")
         return
 
     records = data.get("complaints", [])
@@ -2300,9 +2331,10 @@ def complaints():
                         key="cmp_reference"
                     )
 
-                    details = api_request(
-                        f"/api/complaints/{quote(reference, safe='')}"
-                    )
+                    with st.spinner("Loading complaint details..."):
+                        details = api_request(
+                            f"/api/complaints/{quote(reference, safe='')}"
+                        )
 
                     if details:
                         st.divider()
@@ -2350,7 +2382,8 @@ def complaints():
             "No complaint is submitted to a real bank."
         )
 
-        investigation_data = api_request("/api/investigations")
+        with st.spinner("Loading eligible investigations..."):
+            investigation_data = api_request("/api/investigations")
 
         if investigation_data:
             registered_calls = {
@@ -2427,9 +2460,12 @@ def escalations():
         "Monitor fraud incidents requiring human intervention."
     )
 
-    data = api_request("/api/escalations")
+    with st.spinner("Loading escalations..."):
+        data = api_request("/api/escalations")
 
     if data is None:
+        if st.session_state.get("_last_api_status") == 404:
+            st.warning("Escalation records are currently unavailable.")
         return
 
     records = data.get("escalations", [])
@@ -2618,9 +2654,12 @@ def analytics():
         "Evaluate AI conversation quality, safety and reliability."
     )
 
-    data = api_request("/api/calls")
+    with st.spinner("Loading conversations..."):
+        data = api_request("/api/calls")
 
     if data is None:
+        if st.session_state.get("_last_api_status") == 404:
+            st.warning("Conversation records are currently unavailable.")
         return
 
     records = data.get("calls", [])
@@ -2681,7 +2720,8 @@ def analytics():
         if result:
             st.success("Evaluation completed.")
 
-    result = api_request(endpoint)
+    with st.spinner("Loading evaluation..."):
+        result = api_request(endpoint)
 
     if result is None:
         st.info("No evaluation available for this call.")
@@ -2869,9 +2909,12 @@ def user_management():
     </div>
     """)
 
-    result = api_request("/api/users")
+    with st.spinner("Loading users..."):
+        result = api_request("/api/users")
 
     if result is None:
+        if st.session_state.get("_last_api_status") == 404:
+            st.warning("User records are currently unavailable.")
         return
 
     users = result.get("users", [])
@@ -3207,9 +3250,11 @@ def validate_active_session():
             st.session_state["_last_auth_verified"] = monotonic()
 
         else:
+            st.session_state["_force_auth_check"] = True
             st.rerun(scope="app")
 
     except requests.RequestException:
+        st.session_state["_force_auth_check"] = True
         st.rerun(scope="app")
 
 
@@ -3217,20 +3262,36 @@ def dashboard():
     if st.session_state.pop("_signout_requested", False):
         logout()
 
+    from time import monotonic
+
     user = st.session_state.pop(
         "_initial_verified_user", None
     )
+    force_auth_check = st.session_state.pop(
+        "_force_auth_check", False
+    )
+    cached_user = st.session_state.get("user")
+    last_verified = st.session_state.get(
+        "_last_auth_verified", 0
+    )
 
-    if user is None:
+    if user is not None:
+        st.session_state.user = user
+        st.session_state["_last_auth_verified"] = monotonic()
+    elif (
+        not force_auth_check
+        and cached_user is not None
+        and monotonic() - last_verified < 10
+    ):
+        user = cached_user
+    else:
         user = api_request("/api/auth/me")
 
-    if user is None:
-        st.stop()
+        if user is None:
+            st.stop()
 
-    from time import monotonic
-
-    st.session_state.user = user
-    st.session_state["_last_auth_verified"] = monotonic()
+        st.session_state.user = user
+        st.session_state["_last_auth_verified"] = monotonic()
 
     validate_active_session()
 
@@ -3328,7 +3389,10 @@ def dashboard():
     if st.query_params.get("page") != selected:
         st.query_params["page"] = selected
 
-    pages[selected]()
+    page_key = "fs_page_" + selected.lower().replace(" ", "_")
+
+    with st.container(key=page_key):
+        pages[selected]()
 
     st.divider()
     st.caption(
